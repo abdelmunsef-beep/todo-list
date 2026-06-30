@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow</title>
+  <!-- Google Font for the To-Do page (friendly, casual style) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Link to our CSS file for styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The whole app is split into sidebar + main content -->
+  <div class="app">
+
+    <!-- SIDEBAR (25% width, left side) -->
+    <aside class="sidebar">
+      <!-- Logo and app name at the top -->
+      <div class="sidebar-header">
+        <div class="logo" aria-hidden="true">
+          <span class="logo-mark">S</span>
+        </div>
+        <h1 class="app-name">StudyFlow</h1>
+      </div>
+
+      <!-- Main navigation — data-page matches each <section class="page" id="..."> -->
+      <nav class="nav">
+        <button type="button" class="nav-btn" data-page="home"><span class="nav-icon">🏠</span> Home</button>
+        <button type="button" class="nav-btn active" data-page="todo"><span class="nav-icon" data-theme-emoji="bloom">🌸</span> To-Do</button>
+        <button type="button" class="nav-btn" data-page="calendar"><span class="nav-icon">🗓️</span> Calendar</button>
+        <button type="button" class="nav-btn" data-page="schedule"><span class="nav-icon">📒</span> Schedule</button>
+        <button type="button" class="nav-btn" data-page="pomodoro"><span class="nav-icon">🍅</span> Pomodoro</button>
+        <button type="button" class="nav-btn" data-page="subjects"><span class="nav-icon">📚</span> Subjects</button>
+        <button type="button" class="nav-btn" data-page="notes"><span class="nav-icon">📝</span> Notes</button>
+        <button type="button" class="nav-btn" data-page="goals"><span class="nav-icon">🎯</span> Goals</button>
+      </nav>
+
+      <!-- Today block — day picker updates the overview label and stats -->
+      <div class="sidebar-today-card">
+        <div class="sidebar-day-tabs">
+          <button type="button" class="day-pill active" data-day-mode="today">Today</button>
+          <button type="button" class="day-pill" data-day-mode="tomorrow">Tomorrow</button>
+          <button type="button" class="day-pill" data-day-mode="custom">Custom</button>
+        </div>
+        <input type="date" id="sidebarDayPicker" class="sidebar-date-input" hidden>
+
+        <p id="sidebarOverviewLabel" class="sidebar-today-label">Today's Overview</p>
+
+        <div class="sidebar-today-row">
+          <span class="sidebar-today-key">Tasks left</span>
+          <span id="sidebarTasksLeft" class="sidebar-today-value">0</span>
+        </div>
+        <div class="sidebar-today-row">
+          <span class="sidebar-today-key">Completed</span>
+          <span id="sidebarCompleted" class="sidebar-today-value">0</span>
+        </div>
+        <div class="sidebar-today-row">
+          <span class="sidebar-today-key">Focus hours</span>
+          <span id="sidebarFocusHours" class="sidebar-today-value">0h</span>
+        </div>
+        <div class="sidebar-today-next">
+          <span class="sidebar-today-key">Next up</span>
+          <span id="sidebarNextSchedule" class="sidebar-today-schedule">Math class · 2:00 PM</span>
+        </div>
+      </div>
+
+      <!-- Quick action — jumps to To-Do and focuses the input -->
+      <button type="button" id="sidebarAddTask" class="sidebar-quick-action">
+        <span class="sidebar-quick-icon">➕</span> Add Task
+      </button>
+    </aside>
+
+    <!-- MAIN CONTENT (75% width, right side) -->
+    <main class="main-content">
+      <!-- Shared header — updates when you switch pages (see script.js PAGE_HEADERS) -->
+      <div class="global-header-wrap">
+        <header class="page-header global-page-header">
+          <div class="page-header-left">
+            <h2 class="page-title">
+              <span id="globalPageIcon" class="page-icon" data-theme-emoji="bloom">🌸</span>
+              <span id="globalPageTitle">To-Do List</span>
+            </h2>
+            <p id="globalPageSubtitle" class="page-subtitle">Manage your tasks for today</p>
+          </div>
+          <div class="page-header-right">
+            <button type="button" id="todayDate" class="today-date" title="Open calendar"></button>
+            <button type="button" id="settingsBtn" class="header-icon-btn" title="Settings"><span data-theme-emoji="sparkle">✨</span></button>
+            <button type="button" id="profileBtn" class="profile-avatar" title="Your profile"><span id="headerAvatarLetter">A</span></button>
+          </div>
+        </header>
+        <hr class="page-divider global-page-divider">
+      </div>
+
+      <!-- Each section is one "page". Only one is visible at a time. -->
+
+      <section class="page active" id="todo">
+        <div class="todo-page">
+          <section class="todo-section todo-stats-section">
+            <div class="summary-cards">
+              <div class="summary-card">
+                <span class="summary-icon">📋</span>
+                <span class="summary-label">Total Tasks</span>
+                <span id="totalCount" class="summary-value">0</span>
+              </div>
+              <div class="summary-card">
+                <span class="summary-icon" data-theme-emoji="heart">🌸</span>
+                <span class="summary-label">Completed</span>
+                <span id="completedCount" class="summary-value">0</span>
+              </div>
+              <div class="summary-card">
+                <span class="summary-icon" data-theme-emoji="petal">🌷</span>
+                <span class="summary-label">Pending</span>
+                <span id="pendingCount" class="summary-value">0</span>
+              </div>
+              <div class="summary-card">
+                <span class="summary-icon">🍅</span>
+                <span class="summary-label">High Priority</span>
+                <span id="highPriorityCount" class="summary-value">0</span>
+              </div>
+            </div>
+
+            <!-- Progress block uses --accent-soft (softer theme shade) -->
+            <div class="progress-section countdown-block">
+              <div class="progress-header">
+                <span>📒 Progress</span>
+                <span id="progressPercent">0%</span>
+              </div>
+              <div class="progress-bar">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+            </div>
+          </section>
+
+          <hr class="todo-divider">
+
+          <!-- ===== 3. ADD TASK ===== -->
+          <section class="todo-section todo-add-section">
+            <h3 class="section-label"><span data-theme-emoji="bloom">🌸</span> Add a task</h3>
+            <form id="addTaskForm" class="add-task-form">
+              <div class="form-row form-row-add">
+                <input
+                  type="text"
+                  id="taskInput"
+                  placeholder="What do you need to do?"
+                  required
+                >
+                <button type="submit" id="addBtn" class="add-btn">
+                  <span class="add-btn-icon">➕</span>
+                  Add Task
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <hr class="todo-divider">
+
+          <!-- ===== 4. FILTERS ===== -->
+          <section class="todo-section todo-filters-section">
+            <h3 class="section-label">📒 Filter tasks</h3>
+            <div class="filter-bar">
+              <button type="button" class="filter-btn active" data-filter="all">📋 All</button>
+              <button type="button" class="filter-btn" data-filter="active"><span data-theme-emoji="petal">🌷</span> Active</button>
+              <button type="button" class="filter-btn" data-filter="completed"><span data-theme-emoji="heart">🌸</span> Completed</button>
+              <button type="button" class="filter-btn" data-filter="high">🍅 High Priority</button>
+            </div>
+          </section>
+
+          <hr class="todo-divider">
+
+          <!-- ===== 5. TASK LIST ===== -->
+          <section class="todo-section todo-list-section">
+            <h3 class="section-label">📚 Your tasks</h3>
+
+            <div id="emptyState" class="empty-state">
+              <div class="empty-icon" data-theme-emoji="bloom">🌸</div>
+              <p class="empty-title">No tasks yet</p>
+              <p class="empty-text">Add your first task using the form above.</p>
+            </div>
+
+            <div id="filterEmptyState" class="empty-state" hidden>
+              <p class="empty-title">No tasks match this filter</p>
+              <p class="empty-text">Try a different filter or add a new task.</p>
+            </div>
+
+            <ul id="taskList" class="task-list"></ul>
+          </section>
+
+          <!-- Task detail modal -->
+          <div id="modalOverlay" class="modal-overlay" hidden>
+            <div class="modal-panel">
+              <div class="modal-header">
+                <h3 id="modalTitle">Details</h3>
+                <button type="button" id="modalClose" class="modal-close" aria-label="Close">&times;</button>
+              </div>
+              <div id="modalBody" class="modal-body"></div>
+              <div class="modal-footer">
+                <button type="button" id="modalSave" class="modal-save-btn">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="home">
+        <div class="content-page">
+          <section class="page-section">
+            <div class="app-card app-card-highlight">
+              <h3 class="card-heading"><span data-theme-emoji="sparkle">✨</span> Today's Overview</h3>
+              <p class="card-text">You have <strong id="homeTasksLeft">0</strong> tasks left and <strong id="homeFocusHours">0h</strong> of focus time planned.</p>
+            </div>
+          </section>
+
+          <hr class="page-divider">
+
+          <section class="page-section">
+            <h3 class="section-label">📋 Tasks Summary</h3>
+            <div class="summary-cards">
+              <div class="summary-card">
+                <span class="summary-icon">📋</span>
+                <span class="summary-label">Total</span>
+                <span id="homeTotalTasks" class="summary-value">0</span>
+              </div>
+              <div class="summary-card">
+                <span class="summary-icon" data-theme-emoji="heart">🌸</span>
+                <span class="summary-label">Done</span>
+                <span id="homeCompletedTasks" class="summary-value">0</span>
+              </div>
+              <div class="summary-card">
+                <span class="summary-icon" data-theme-emoji="petal">🌷</span>
+                <span class="summary-label">Pending</span>
+                <span id="homePendingTasks" class="summary-value">0</span>
+              </div>
+              <div class="summary-card">
+                <span class="summary-icon">🍅</span>
+                <span class="summary-label">High Priority</span>
+                <span class="summary-value">0</span>
+              </div>
+            </div>
+          </section>
+
+          <hr class="page-divider">
+
+          <section class="page-section">
+            <h3 class="section-label">🍅 Focus Summary</h3>
+            <div class="app-card-grid app-card-grid-2">
+              <div class="app-card">
+                <span class="app-card-icon">⏱️</span>
+                <span class="app-card-label">Focus today</span>
+                <span class="app-card-value">1.5 hrs</span>
+              </div>
+              <div class="app-card">
+                <span class="app-card-icon">🔥</span>
+                <span class="app-card-label">Sessions</span>
+                <span class="app-card-value">3</span>
+              </div>
+            </div>
+          </section>
+
+          <hr class="page-divider">
+
+          <section class="page-section">
+            <h3 class="section-label">📒 Upcoming Schedule</h3>
+            <div class="app-card">
+              <div class="schedule-preview-item">
+                <span class="schedule-preview-time">2:00 PM</span>
+                <span class="schedule-preview-title">Math class</span>
+              </div>
+              <div class="schedule-preview-item">
+                <span class="schedule-preview-time">4:30 PM</span>
+                <span class="schedule-preview-title">Study group — Science</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="calendar">
+        <div class="content-page">
+          <section class="page-section">
+            <div class="app-card app-card-highlight">
+              <h3 class="card-heading">Today</h3>
+              <p id="calendarTodayDate" class="card-text-large">—</p>
+            </div>
+          </section>
+
+          <hr class="page-divider">
+
+          <div class="page-two-col">
+            <section class="page-section">
+              <h3 class="section-label">📅 Upcoming Events</h3>
+              <div id="calendarEventsList" class="app-card-list">
+                <div class="app-card app-card-row">
+                  <span class="event-dot"></span>
+                  <div>
+                    <p class="app-card-row-title">Math quiz review</p>
+                    <p class="app-card-row-meta">Today · 2:00 PM</p>
+                  </div>
+                </div>
+                <div class="app-card app-card-row">
+                  <span class="event-dot"></span>
+                  <div>
+                    <p class="app-card-row-title">English essay due</p>
+                    <p class="app-card-row-meta">Tomorrow · 11:59 PM</p>
+                  </div>
+                </div>
+              </div>
+              <div id="calendarEmptyState" class="empty-state" hidden>
+                <div class="empty-icon">🗓️</div>
+                <p class="empty-title">No events yet</p>
+                <p class="empty-text">Your calendar events will show up here.</p>
+              </div>
+            </section>
+
+            <section class="page-section">
+              <h3 class="section-label">🗓️ Mini Calendar</h3>
+              <div class="app-card mini-calendar-placeholder">
+                <div class="mini-cal-header">
+                  <span id="miniCalMonth">June 2026</span>
+                </div>
+                <div class="mini-cal-grid" aria-hidden="true">
+                  <span class="mini-cal-day mini-cal-muted">S</span>
+                  <span class="mini-cal-day mini-cal-muted">M</span>
+                  <span class="mini-cal-day mini-cal-muted">T</span>
+                  <span class="mini-cal-day mini-cal-muted">W</span>
+                  <span class="mini-cal-day mini-cal-muted">T</span>
+                  <span class="mini-cal-day mini-cal-muted">F</span>
+                  <span class="mini-cal-day mini-cal-muted">S</span>
+                  <span class="mini-cal-day">1</span><span class="mini-cal-day">2</span><span class="mini-cal-day">3</span>
+                  <span class="mini-cal-day">4</span><span class="mini-cal-day">5</span><span class="mini-cal-day">6</span>
+                  <span class="mini-cal-day">7</span><span class="mini-cal-day">8</span><span class="mini-cal-day">9</span>
+                  <span class="mini-cal-day">10</span><span class="mini-cal-day">11</span><span class="mini-cal-day">12</span>
+                  <span class="mini-cal-day">13</span><span class="mini-cal-day">14</span><span class="mini-cal-day">15</span>
+                  <span class="mini-cal-day">16</span><span class="mini-cal-day">17</span><span class="mini-cal-day">18</span>
+                  <span class="mini-cal-day">19</span><span class="mini-cal-day">20</span><span class="mini-cal-day">21</span>
+                  <span class="mini-cal-day">22</span><span class="mini-cal-day">23</span><span class="mini-cal-day">24</span>
+                  <span class="mini-cal-day">25</span><span class="mini-cal-day">26</span><span class="mini-cal-day">27</span>
+                  <span class="mini-cal-day">28</span><span class="mini-cal-day">29</span><span class="mini-cal-day mini-cal-today">30</span>
+                </div>
+                <p class="mini-cal-note">Full calendar coming soon</p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="pomodoro">
+        <div class="content-page">
+          <div class="app-card app-card-highlight">
+            <p class="card-text">Pomodoro timer coming soon. Timer settings will be added here, not in Settings.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="schedule">
+        <div class="content-page">
+          <section class="page-section">
+            <h3 class="section-label"><span data-theme-emoji="bloom">🌸</span> Today's Schedule</h3>
+            <div id="scheduleList" class="app-card-list">
+              <div class="app-card schedule-block">
+                <span class="schedule-block-time">9:00 AM</span>
+                <div class="schedule-block-body">
+                  <p class="schedule-block-title">English</p>
+                  <p class="schedule-block-meta">Room 204 · 50 min</p>
+                </div>
+              </div>
+              <div class="app-card schedule-block">
+                <span class="schedule-block-time">11:00 AM</span>
+                <div class="schedule-block-body">
+                  <p class="schedule-block-title">Math</p>
+                  <p class="schedule-block-meta">Room 112 · 50 min</p>
+                </div>
+              </div>
+              <div class="app-card schedule-block">
+                <span class="schedule-block-time">2:00 PM</span>
+                <div class="schedule-block-body">
+                  <p class="schedule-block-title">Science lab</p>
+                  <p class="schedule-block-meta">Lab B · 90 min</p>
+                </div>
+              </div>
+            </div>
+            <div id="scheduleEmptyState" class="empty-state" hidden>
+              <div class="empty-icon">📒</div>
+              <p class="empty-title">No classes scheduled</p>
+              <p class="empty-text">Add your timetable when the schedule builder is ready.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="subjects">
+        <div class="content-page">
+          <div class="page-toolbar">
+            <button type="button" class="page-action-btn">➕ Add Subject</button>
+          </div>
+          <section class="page-section">
+            <div class="app-card-grid app-card-grid-2">
+              <div class="app-card subject-card">
+                <span class="app-card-icon">📐</span>
+                <h4 class="subject-card-title">Math</h4>
+                <p class="subject-card-meta">12 tasks · 3 this week</p>
+                <div class="subject-progress">
+                  <div class="subject-progress-fill" style="width: 65%;"></div>
+                </div>
+                <span class="subject-progress-label">65% complete</span>
+              </div>
+              <div class="app-card subject-card">
+                <span class="app-card-icon">🔬</span>
+                <h4 class="subject-card-title">Science</h4>
+                <p class="subject-card-meta">8 tasks · 2 this week</p>
+                <div class="subject-progress">
+                  <div class="subject-progress-fill" style="width: 40%;"></div>
+                </div>
+                <span class="subject-progress-label">40% complete</span>
+              </div>
+              <div class="app-card subject-card">
+                <span class="app-card-icon">📖</span>
+                <h4 class="subject-card-title">English</h4>
+                <p class="subject-card-meta">6 tasks · 1 this week</p>
+                <div class="subject-progress">
+                  <div class="subject-progress-fill" style="width: 80%;"></div>
+                </div>
+                <span class="subject-progress-label">80% complete</span>
+              </div>
+              <div class="app-card subject-card">
+                <span class="app-card-icon">🌍</span>
+                <h4 class="subject-card-title">History</h4>
+                <p class="subject-card-meta">5 tasks · 2 this week</p>
+                <div class="subject-progress">
+                  <div class="subject-progress-fill" style="width: 25%;"></div>
+                </div>
+                <span class="subject-progress-label">25% complete</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="notes">
+        <div class="content-page">
+          <div class="page-toolbar">
+            <button type="button" class="page-action-btn">➕ Add Note</button>
+          </div>
+          <section class="page-section">
+            <div id="notesList" class="app-card-list" hidden>
+              <div class="app-card app-card-row">
+                <span class="app-card-icon">📝</span>
+                <div>
+                  <p class="app-card-row-title">Math formulas</p>
+                  <p class="app-card-row-meta">Quadratic equation notes · Yesterday</p>
+                </div>
+              </div>
+              <div class="app-card app-card-row">
+                <span class="app-card-icon">📝</span>
+                <div>
+                  <p class="app-card-row-title">Science lab prep</p>
+                  <p class="app-card-row-meta">Bring goggles · 2 days ago</p>
+                </div>
+              </div>
+            </div>
+            <div id="notesEmptyState" class="empty-state">
+              <div class="empty-icon">📝</div>
+              <p class="empty-title">No notes yet</p>
+              <p class="empty-text">Tap "Add Note" to capture your first study note.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="goals">
+        <div class="content-page">
+          <div class="page-toolbar">
+            <button type="button" class="page-action-btn">➕ Add Goal</button>
+          </div>
+          <section class="page-section">
+            <h3 class="section-label">📅 This Week</h3>
+            <div class="app-card-grid app-card-grid-2">
+              <div class="app-card goal-card">
+                <span class="goal-card-emoji" data-theme-emoji="bloom">🌸</span>
+                <h4 class="goal-card-title">Complete 20 tasks</h4>
+                <div class="subject-progress">
+                  <div class="subject-progress-fill" style="width: 45%;"></div>
+                </div>
+                <span class="subject-progress-label">9 / 20 tasks</span>
+              </div>
+              <div class="app-card goal-card">
+                <span class="goal-card-emoji">🍅</span>
+                <h4 class="goal-card-title">10 focus sessions</h4>
+                <div class="subject-progress">
+                  <div class="subject-progress-fill" style="width: 30%;"></div>
+                </div>
+                <span class="subject-progress-label">3 / 10 sessions</span>
+              </div>
+              <div class="app-card goal-card">
+                <span class="goal-card-emoji">📚</span>
+                <h4 class="goal-card-title">Study 10 hours</h4>
+                <div class="subject-progress">
+                  <div class="subject-progress-fill" style="width: 60%;"></div>
+                </div>
+                <span class="subject-progress-label">6 / 10 hours</span>
+              </div>
+              <div class="app-card goal-card">
+                <span class="goal-card-emoji" data-theme-emoji="sparkle">✨</span>
+                <h4 class="goal-card-title">No missed deadlines</h4>
+                <div class="subject-progress">
+                  <div class="subject-progress-fill" style="width: 100%;"></div>
+                </div>
+                <span class="subject-progress-label">On track!</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- Settings panel (app-wide — opens from sidebar footer or To-Do header) -->
+    <div id="settingsOverlay" class="modal-overlay" hidden>
+      <div class="modal-panel settings-panel">
+        <div class="modal-header">
+          <h3><span data-theme-emoji="sparkle">✨</span> Settings</h3>
+          <button type="button" id="settingsClose" class="modal-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body settings-body">
+
+          <!-- Appearance -->
+          <section class="settings-section">
+            <h4 class="settings-section-title">🎨 Appearance</h4>
+            <p class="settings-section-desc">Pastel keeps yellow highlights. Light and Dark use your accent instead of yellow.</p>
+            <div class="settings-option-group" data-setting-group="appearance">
+              <button type="button" class="settings-option active" data-value="pastel">Pastel</button>
+              <button type="button" class="settings-option" data-value="light">Light</button>
+              <button type="button" class="settings-option" data-value="dark">Dark</button>
+            </div>
+          </section>
+
+          <!-- Accent color -->
+          <section class="settings-section">
+            <h4 class="settings-section-title">🌈 Accent Color</h4>
+            <p class="settings-section-desc">Changes accent areas, highlights, and emoji theme.</p>
+            <div class="settings-color-group" data-setting-group="accent">
+              <button type="button" class="settings-color-swatch active" data-value="pink" title="Pink" style="--swatch-color: #e895a8;"></button>
+              <button type="button" class="settings-color-swatch" data-value="purple" title="Purple" style="--swatch-color: #a78bfa;"></button>
+              <button type="button" class="settings-color-swatch" data-value="blue" title="Blue" style="--swatch-color: #60a5fa;"></button>
+              <button type="button" class="settings-color-swatch" data-value="green" title="Green" style="--swatch-color: #4ade80;"></button>
+              <button type="button" class="settings-color-swatch" data-value="peach" title="Peach" style="--swatch-color: #fb923c;"></button>
+            </div>
+          </section>
+
+          <!-- Language -->
+          <section class="settings-section">
+            <h4 class="settings-section-title">🌐 Language</h4>
+            <p class="settings-section-desc">Saved for later — the app text stays in English for now.</p>
+            <div class="settings-option-group settings-language-grid" data-setting-group="language">
+              <button type="button" class="settings-option active" data-value="en">English</button>
+              <button type="button" class="settings-option" data-value="ar">Arabic</button>
+              <button type="button" class="settings-option" data-value="fr">French</button>
+              <button type="button" class="settings-option" data-value="es">Spanish</button>
+              <button type="button" class="settings-option" data-value="de">German</button>
+              <button type="button" class="settings-option" data-value="it">Italian</button>
+              <button type="button" class="settings-option" data-value="pt">Portuguese</button>
+              <button type="button" class="settings-option" data-value="tr">Turkish</button>
+              <button type="button" class="settings-option" data-value="ja">Japanese</button>
+              <button type="button" class="settings-option" data-value="ko">Korean</button>
+              <button type="button" class="settings-option" data-value="zh">Chinese</button>
+              <button type="button" class="settings-option" data-value="hi">Hindi</button>
+            </div>
+          </section>
+
+          <!-- Notifications -->
+          <section class="settings-section">
+            <h4 class="settings-section-title">🔔 Notifications</h4>
+            <label class="settings-toggle-row">
+              <span class="settings-toggle-text">Task reminders</span>
+              <input type="checkbox" class="settings-toggle" checked>
+            </label>
+            <label class="settings-toggle-row">
+              <span class="settings-toggle-text">Daily reminder</span>
+              <input type="checkbox" class="settings-toggle">
+            </label>
+            <label class="settings-toggle-row">
+              <span class="settings-toggle-text">Schedule reminder</span>
+              <input type="checkbox" class="settings-toggle" checked>
+            </label>
+          </section>
+
+          <!-- Profile Settings -->
+          <section class="settings-section">
+            <h4 class="settings-section-title">👤 Profile Settings</h4>
+            <p class="settings-section-desc">Saved locally on your device — click Save Profile to apply.</p>
+            <div class="settings-field-row">
+              <label class="settings-label" for="settingStudentName">Student name</label>
+              <input type="text" id="settingStudentName" class="settings-input" value="Alex Student" placeholder="Your name">
+            </div>
+            <div class="settings-field-row">
+              <span class="settings-label">Avatar</span>
+              <div class="avatar-picker" id="avatarPicker">
+                <button type="button" class="avatar-pick active" data-avatar="A">A</button>
+                <button type="button" class="avatar-pick" data-avatar="B">B</button>
+                <button type="button" class="avatar-pick" data-avatar="C">C</button>
+                <button type="button" class="avatar-pick" data-avatar="D">D</button>
+              </div>
+            </div>
+            <div class="settings-field-row">
+              <label class="settings-label" for="settingGrade">Grade / year</label>
+              <input type="text" id="settingGrade" class="settings-input" value="Year 10" placeholder="e.g. Year 10">
+            </div>
+            <div class="settings-field-row">
+              <label class="settings-label" for="settingDailyGoal">Daily task goal</label>
+              <input type="number" id="settingDailyGoal" class="settings-input" value="5" min="1" max="50" placeholder="e.g. 5">
+            </div>
+            <div class="settings-field-row">
+              <label class="settings-label" for="settingFocusGoal">Daily focus hours goal</label>
+              <input type="number" id="settingFocusGoal" class="settings-input" value="2" min="1" max="12" step="0.5" placeholder="e.g. 2">
+            </div>
+            <div class="settings-field-row">
+              <label class="settings-label" for="settingFavoriteSubject">Favorite subject</label>
+              <input type="text" id="settingFavoriteSubject" class="settings-input" value="Math" placeholder="e.g. Math">
+            </div>
+            <button type="button" id="saveProfileBtn" class="settings-save-profile-btn">Save Profile</button>
+            <p id="profileSaveMessage" class="settings-save-message" hidden>Profile saved!</p>
+          </section>
+
+          <!-- Data -->
+          <section class="settings-section settings-section-danger">
+            <h4 class="settings-section-title">💾 Data</h4>
+            <p class="settings-section-desc">Manage your local app data.</p>
+            <button type="button" id="clearCompletedBtn" class="settings-danger-btn settings-danger-btn-spaced">Clear completed tasks</button>
+            <button type="button" id="resetAppDataBtn" class="settings-danger-btn settings-danger-btn-outline">Reset app data (coming soon)</button>
+          </section>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="settingsCloseBtn" class="modal-save-btn">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile panel (app-wide) -->
+    <div id="profileOverlay" class="modal-overlay" hidden>
+      <div class="modal-panel profile-panel">
+        <div class="modal-header">
+          <h3>📚 Profile</h3>
+          <button type="button" id="profileClose" class="modal-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body profile-body">
+          <div class="profile-top">
+            <div id="profileAvatarLarge" class="profile-avatar-large">A</div>
+            <h4 id="profileDisplayName" class="profile-name">Alex Student</h4>
+            <p id="profileGradeLine" class="profile-meta">Year 10</p>
+            <p class="profile-status"><span data-theme-emoji="bloom">🌸</span> Ready to study</p>
+          </div>
+          <div class="profile-stats">
+            <div class="profile-stat">
+              <span class="profile-stat-label">🔥 Study streak</span>
+              <span id="profileStreak" class="profile-stat-value">5 days</span>
+            </div>
+            <div class="profile-stat">
+              <span class="profile-stat-label"><span data-theme-emoji="heart">🌸</span> Completed tasks</span>
+              <span id="profileCompleted" class="profile-stat-value">0</span>
+            </div>
+            <div class="profile-stat">
+              <span class="profile-stat-label">📚 Favorite subject</span>
+              <span id="profileFavoriteSubject" class="profile-stat-value">Math</span>
+            </div>
+            <div class="profile-stat">
+              <span class="profile-stat-label">🎯 Daily goals</span>
+              <span id="profileDailyGoals" class="profile-stat-value">5 tasks · 2h focus</span>
+            </div>
+          </div>
+          <button type="button" id="profileOpenSettingsBtn" class="panel-btn-secondary">Edit in Settings</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="profileCloseBtn" class="modal-save-btn">Close</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Theme system loads first so colors apply before the page renders -->
+  <script src="theme.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
